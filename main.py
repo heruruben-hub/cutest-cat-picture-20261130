@@ -7,6 +7,7 @@ to /output/entry.png, deterministically — the same bytes every run.
 Standard library only.
 """
 
+import hashlib
 import os
 import shutil
 import struct
@@ -54,6 +55,15 @@ def main():
         return 1
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     shutil.copyfile(SOURCE, OUTPUT_PATH)
+    # Determinism check: the output must be byte-for-byte the shipped image,
+    # so the judge always sees exactly the picture in this repository.
+    with open(SOURCE, "rb") as f:
+        source_hash = hashlib.sha256(f.read()).hexdigest()
+    with open(OUTPUT_PATH, "rb") as f:
+        output_hash = hashlib.sha256(f.read()).hexdigest()
+    if source_hash != output_hash:
+        print("error: output differs from %s" % SOURCE, file=sys.stderr)
+        return 1
     width, height, size = check_png(OUTPUT_PATH)
     print("wrote %s (%dx%d, %d bytes)" % (OUTPUT_PATH, width, height, size))
     return 0
